@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
 from typing import Literal
 
-from app.pathfinding import run_pathfinding
+from app.pathfinding import Difficulty, run_pathfinding
 
 
 app = FastAPI(
@@ -41,6 +41,7 @@ class SimulationRequest(BaseModel):
     obstacles: list[Position] = Field(default_factory=list)
 
     drone2_algorithm: Literal["bfs", "dfs"] = "bfs"
+    difficulty: Difficulty | None = None
 
     @model_validator(mode="after")
     def validate_environment(self):
@@ -113,7 +114,8 @@ def compare_algorithms(request: SimulationRequest):
         goal,
         width,
         height,
-        obstacles
+        obstacles,
+        difficulty=request.difficulty,
     )
 
     drone2 = run_pathfinding(
@@ -122,7 +124,8 @@ def compare_algorithms(request: SimulationRequest):
         goal,
         width,
         height,
-        obstacles
+        obstacles,
+        difficulty=request.difficulty,
     )
 
     return {

@@ -229,6 +229,7 @@ export default function Simulation() {
                             start: START,
                             goal: GOAL,
                             obstacles: candidate,
+                            difficulty,
                             drone2_algorithm: algorithm
                         })
                     }
@@ -366,6 +367,7 @@ export default function Simulation() {
             start: START,
             goal: GOAL,
             obstacles: obstacles,
+            difficulty,
             drone2_algorithm: algorithm
         };
 
@@ -671,6 +673,7 @@ export default function Simulation() {
                                     value={difficulty}
                                     onChange={(event) => {
                                         setDifficulty(event.target.value);
+                                        setResults(null);
                                     }}
                                     disabled={loading}
                                     className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500"
