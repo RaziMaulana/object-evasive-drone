@@ -122,6 +122,42 @@ def test_grid_without_obstacles():
         assert result["path_length"] == 8
 
 
+@pytest.mark.parametrize("algorithm", ["astar", "bfs", "dfs"])
+@pytest.mark.parametrize(
+    ("difficulty", "max_depth"),
+    [("easy", 40), ("normal", 60), ("hard", 80), ("expert", 100)],
+)
+def test_difficulty_limits_search_depth(algorithm, difficulty, max_depth):
+    # Alternating gaps force a single route longer than every depth limit.
+    width, height = 24, 9
+    corridor = []
+    for y in range(height):
+        if y % 2:
+            gap = width - 1 if y % 4 == 1 else 0
+            corridor.append((gap, y))
+        else:
+            columns = range(width) if y % 4 == 0 else reversed(range(width))
+            corridor.extend((x, y) for x in columns)
+    obstacles = {
+        (x, y) for y in range(height) for x in range(width)
+    } - set(corridor)
+
+    limited = run_pathfinding(
+        algorithm, corridor[0], corridor[-1], width, height, obstacles,
+        difficulty=difficulty,
+    )
+    assert limited["found"] is False
+    assert limited["path"] == []
+    assert limited["visited"] == corridor[:max_depth + 1]
+
+    at_limit = run_pathfinding(
+        algorithm, corridor[0], corridor[max_depth], width, height, obstacles,
+        difficulty=difficulty,
+    )
+    assert at_limit["found"] is True
+    assert at_limit["path_length"] == max_depth
+
+
 def test_path_has_valid_movements():
     for algorithm in ["astar", "bfs", "dfs"]:
         result = run_pathfinding(

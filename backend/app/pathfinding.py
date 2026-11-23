@@ -4,6 +4,16 @@ import time
 
 from collections import deque
 from itertools import count
+from typing import Literal
+
+
+Difficulty = Literal["easy", "normal", "hard", "expert"]
+DIFFICULTY_MAX_DEPTH = {
+    "easy": 40,
+    "normal": 60,
+    "hard": 80,
+    "expert": 100,
+}
 
 
 DIRECTIONS = [
@@ -52,55 +62,67 @@ def manhattan_distance(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
 
-def bfs(start, goal, width, height, obstacles):
-    queue = deque([start])
+def bfs(start, goal, width, height, obstacles, *, max_depth=None):
+    queue = deque([(start, 0)])
     parent = {start: None}
     visited = []
 
     while queue:
-        current = queue.popleft()
+        current, depth = queue.popleft()
         visited.append(current)
 
         if current == goal:
             break
+        if max_depth is not None and depth >= max_depth:
+            continue
 
         for neighbor in get_neighbors(
             current, width, height, obstacles
         ):
             if neighbor not in parent:
                 parent[neighbor] = current
-                queue.append(neighbor)
+                queue.append((neighbor, depth + 1))
 
     path = reconstruct_path(parent, start, goal)
 
     return path, visited
 
 
-def dfs(start, goal, width, height, obstacles):
-    stack = [start]
+def dfs(start, goal, width, height, obstacles, *, max_depth=None):
+    stack = [(start, 0)]
     parent = {start: None}
-    visited = []
+    depths = {start: 0}
+    visited = {}
 
     while stack:
-        current = stack.pop()
-        visited.append(current)
+        current, depth = stack.pop()
+        if depth != depths[current]:
+            continue
+        visited[current] = None
 
         if current == goal:
             break
+        if max_depth is not None and depth >= max_depth:
+            continue
 
         for neighbor in get_neighbors(
             current, width, height, obstacles
         ):
-            if neighbor not in parent:
+            next_depth = depth + 1
+            # A shorter route can leave more depth for exploring this node.
+            if neighbor not in depths or (
+                max_depth is not None and next_depth < depths[neighbor]
+            ):
                 parent[neighbor] = current
-                stack.append(neighbor)
+                depths[neighbor] = next_depth
+                stack.append((neighbor, next_depth))
 
     path = reconstruct_path(parent, start, goal)
 
-    return path, visited
+    return path, list(visited)
 
 
-def astar(start, goal, width, height, obstacles):
+def astar(start, goal, width, height, obstacles, *, max_depth=None):
     sequence = count()
 
     priority_queue = [
@@ -124,6 +146,8 @@ def astar(start, goal, width, height, obstacles):
 
         if current == goal:
             break
+        if max_depth is not None and g_score[current] >= max_depth:
+            continue
 
         for neighbor in get_neighbors(
             current, width, height, obstacles
@@ -157,7 +181,9 @@ def run_pathfinding(
     goal,
     width,
     height,
-    obstacles
+    obstacles,
+    *,
+    difficulty: Difficulty | None = None,
 ):
     algorithms = {
         "astar": astar,
@@ -167,6 +193,9 @@ def run_pathfinding(
 
     if algorithm not in algorithms:
         raise ValueError("Unsupported algorithm")
+    max_depth = (
+        DIFFICULTY_MAX_DEPTH[difficulty] if difficulty is not None else None
+    )
 
     start_time = time.perf_counter()
 
@@ -175,7 +204,8 @@ def run_pathfinding(
         goal,
         width,
         height,
-        obstacles
+        obstacles,
+        max_depth=max_depth,
     )
 
     computation_time = (
