@@ -87,6 +87,19 @@ def write_results(filename, rows):
     print(f"Benchmark completed. Results saved to {filename}")
 
 
+def print_result(result):
+    path_length = result["path_length"]
+    path = "-" if path_length is None else f"{path_length:.2f}"
+    print(
+        f"{result['algorithm'].upper():<8} | "
+        f"Found: {str(result['found']):<5} | "
+        f"Path: {path:<8} | "
+        f"Visited: {result['visited_nodes']:<8.2f} | "
+        f"Mean: {result['mean_time_ms']:.4f} ms | "
+        f"Median: {result['median_time_ms']:.4f} ms"
+    )
+
+
 def benchmark_difficulty():
     # Each wall has one gap. Alternating the gap rows forces a detour.
     gap_rows = {
@@ -96,6 +109,13 @@ def benchmark_difficulty():
         "detour_98": (15, 0, 15, 0),
     }
     rows = []
+    print("\nDRONE PATHFINDING BENCHMARK BY DIFFICULTY")
+    print("=" * 75)
+    print(f"Grid       : {WIDTH} x {HEIGHT}")
+    print(f"Start      : {START}")
+    print(f"Goal       : {GOAL}")
+    print(f"Repetitions: {REPEAT}")
+
     for scenario, gaps in gap_rows.items():
         obstacles = {
             (4 + 4 * wall, y)
@@ -103,7 +123,11 @@ def benchmark_difficulty():
             for y in range(HEIGHT)
             if y != gap
         }
+        print(f"\nSCENARIO: {scenario}")
+        print(f"Obstacle count: {len(obstacles)}")
         for difficulty, max_depth in DIFFICULTY_MAX_DEPTH.items():
+            print(f"\n{difficulty.title()} (max depth: {max_depth} steps)")
+            print("-" * 75)
             for algorithm in ALGORITHMS:
                 result = benchmark_algorithm(algorithm, obstacles, difficulty=difficulty)
                 if not result["found"]:
@@ -115,7 +139,9 @@ def benchmark_difficulty():
                     "max_depth": max_depth,
                     **result,
                 })
+                print_result(result)
 
+    print("\n" + "=" * 75)
     write_results("benchmark_difficulty_results.csv", rows)
 
 
@@ -148,14 +174,7 @@ def benchmark_baseline():
 
             all_results.append(row)
 
-            print(
-                f"{algorithm.upper():<8} | "
-                f"Found: {str(result['found']):<5} | "
-                f"Path: {result['path_length']:<8.2f} | "
-                f"Visited: {result['visited_nodes']:<8.2f} | "
-                f"Mean: {result['mean_time_ms']:.4f} ms | "
-                f"Median: {result['median_time_ms']:.4f} ms"
-            )
+            print_result(result)
 
     print("\n" + "=" * 75)
     write_results("benchmark_results.csv", all_results)
