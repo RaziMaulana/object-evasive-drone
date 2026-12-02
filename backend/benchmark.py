@@ -10,8 +10,8 @@ from app.pathfinding import DIFFICULTY_MAX_DEPTH, Difficulty, run_pathfinding
 WIDTH = 24
 HEIGHT = 16
 
-START = (0, 0)
-GOAL = (WIDTH - 1, HEIGHT - 1)
+START = (1, 1)
+GOAL = (22, 14)
 
 REPEAT = 50
 
@@ -27,7 +27,7 @@ def generate_obstacles(density, seed=42):
             if rng.random() < density:
                 obstacles.add((x, y))
 
-    return obstacles
+    return obstacles - {START, GOAL}
 
 
 SCENARIOS = {
