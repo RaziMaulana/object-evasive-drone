@@ -1,269 +1,49 @@
-# Drone Object Evasive Simulator — Backend
+# Backend API
 
-Backend untuk Drone Object Evasive Simulator menggunakan **Python, FastAPI, dan Pydantic**. Backend bertanggung jawab menghitung jalur pergerakan dua drone menggunakan algoritma pathfinding yang berbeda.
+The FastAPI service calculates two routes through the same grid. It runs A* for Drone 01 and the requested BFS or DFS search for Drone 02. The [project README](../README.md#run-locally) covers installation, local startup, testing, and benchmarks.
 
-- **Drone 1:** A* (A-Star)
-- **Drone 2:** BFS (Breadth-First Search) atau DFS (Depth-First Search)
+## Endpoints
 
-Kedua drone menggunakan lingkungan simulasi yang sama, termasuk ukuran grid, posisi awal, posisi tujuan, dan obstacle.
+| Method and path | Purpose |
+| --- | --- |
+| `GET /` | Service message and version |
+| `GET /health` | Health check |
+| `POST /api/compare` | Run both searches on one grid |
+| `GET /docs` | Interactive OpenAPI documentation |
 
-## 1. Technology Stack
+## Compare two searches
 
-| Technology | Purpose |
-|---|---|
-| Python | Backend programming language |
-| FastAPI | REST API framework |
-| Uvicorn | ASGI server |
-| Pydantic | Request validation |
-| Pytest | Automated testing |
-
-## 2. Project Structure
-
-```text
-backend/
-├── app/
-│   ├── __init__.py
-│   ├── main.py
-│   └── pathfinding.py
-├── .venv/
-├── benchmark.py
-├── benchmark_results.csv
-├── test_api.py
-├── test_pathfinding.py
-└── requirements.txt
-```
-
-## 3. Installation
-
-Pastikan Python sudah terpasang.
-
-Masuk ke direktori backend:
-
-```bash
-cd backend
-```
-
-Buat virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Aktifkan virtual environment menggunakan Git Bash:
-
-```bash
-source .venv/Scripts/activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-## 4. Running the Backend
-
-Jalankan FastAPI menggunakan Uvicorn:
-
-```bash
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Backend berjalan pada:
-
-```text
-http://127.0.0.1:8000
-```
-
-Dokumentasi interaktif API:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-Health check:
-
-```text
-GET /health
-```
-
-## 5. Pathfinding Algorithms
-
-### A* (A-Star)
-
-A* mencari jalur berdasarkan kombinasi biaya perjalanan aktual dan estimasi jarak menuju tujuan.
-
-Rumus:
-
-\[
-f(n) = g(n) + h(n)
-\]
-
-Keterangan:
-
-- \(g(n)\): biaya perjalanan dari titik awal ke node saat ini.
-- \(h(n)\): estimasi jarak dari node saat ini menuju tujuan.
-- \(f(n)\): total estimasi biaya perjalanan.
-
-Pada proyek ini, heuristic menggunakan Manhattan Distance:
-
-\[
-h(n) = |x_1-x_2| + |y_1-y_2|
-\]
-
-### BFS (Breadth-First Search)
-
-BFS mengeksplorasi node berdasarkan urutan tingkat kedalaman. Pada grid dengan biaya pergerakan seragam, BFS dapat menemukan jalur terpendek.
-
-### DFS (Depth-First Search)
-
-DFS mengeksplorasi satu jalur sedalam mungkin sebelum melakukan backtracking. DFS tidak menjamin jalur terpendek.
-
-## 6. API Endpoints
-
-### GET /
-
-Memeriksa apakah backend berjalan.
-
-### GET /health
-
-Memeriksa status kesehatan backend.
-
-### POST /api/compare
-
-Menjalankan algoritma A* untuk Drone 1 dan algoritma yang dipilih untuk Drone 2.
-
-**Request Body:**
+Start the backend and open [the interactive docs](http://127.0.0.1:8000/docs). Select **POST /api/compare**, click **Try it out**, and send this body.
 
 ```json
 {
-    "width": 24,
-    "height": 16,
-    "start": {
-        "x": 0,
-        "y": 0
-    },
-    "goal": {
-        "x": 23,
-        "y": 15
-    },
-    "obstacles": [
-        {
-            "x": 5,
-            "y": 4
-        },
-        {
-            "x": 5,
-            "y": 5
-        }
-    ],
-    "drone2_algorithm": "bfs"
+  "width": 3,
+  "height": 2,
+  "start": {"x": 0, "y": 0},
+  "goal": {"x": 2, "y": 0},
+  "obstacles": [{"x": 1, "y": 0}],
+  "drone2_algorithm": "bfs",
+  "difficulty": "normal"
 }
 ```
 
-`drone2_algorithm` menerima dua pilihan:
-
-- `bfs`
-- `dfs`
-
-**Response Structure:**
+The obstacle blocks the direct route. Both searches go around it in four steps. The response includes the shared `environment` and separate entries under `results.drone1` and `results.drone2`. This excerpt shows the BFS result fields relevant to the route.
 
 ```json
 {
-    "environment": {
-        "width": 24,
-        "height": 16,
-        "start": [0, 0],
-        "goal": [23, 15],
-        "obstacles": [[5, 4], [5, 5]]
-    },
-    "results": {
-        "drone1": {
-            "algorithm": "astar",
-            "found": true,
-            "path": [],
-            "visited": [],
-            "path_length": 0,
-            "visited_nodes": 0,
-            "computation_time_ms": 0.0
-        },
-        "drone2": {
-            "algorithm": "bfs",
-            "found": true,
-            "path": [],
-            "visited": [],
-            "path_length": 0,
-            "visited_nodes": 0,
-            "computation_time_ms": 0.0
-        }
-    }
+  "algorithm": "bfs",
+  "found": true,
+  "path": [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]],
+  "path_length": 4
 }
 ```
 
-Nilai di atas menunjukkan struktur response, bukan hasil perhitungan aktual.
+Each result also contains `visited` (the cells recorded during search), `visited_nodes` (their count), and `computation_time_ms` (the time spent inside the search).
 
-## 7. Performance Metrics
+### Request rules
 
-Backend menghasilkan tiga metrik utama:
-
-| Metric | Description |
-|---|---|
-| Path Length | Jumlah langkah dari start hingga goal |
-| Visited Nodes | Jumlah node yang dikunjungi algoritma |
-| Computation Time | Waktu komputasi algoritma dalam milidetik |
-
-Path length dihitung berdasarkan jumlah perpindahan, sehingga jumlah titik dalam path dikurangi satu.
-
-## 8. Running Automated Tests
-
-Jalankan seluruh pengujian:
-
-```bash
-pytest -v
-```
-
-Pengujian mencakup:
-
-- Algoritma A*, BFS, dan DFS.
-- Perbandingan jalur terpendek A* dan BFS.
-- Validitas pergerakan dan jalur terhadap obstacle.
-- Kondisi start sama dengan goal.
-- Kondisi tidak tersedia jalur.
-- Validasi input API.
-- Kesamaan lingkungan kedua drone.
-
-## 9. Running Performance Benchmark
-
-Jalankan:
-
-```bash
-python benchmark.py
-```
-
-Benchmark menggunakan empat skenario:
-
-| Scenario | Obstacle Density |
-|---|---:|
-| Open Grid | 0% |
-| Sparse Obstacles | 8% |
-| Medium Obstacles | 18% |
-| Dense Obstacles | 28% |
-
-Setiap algoritma diuji sebanyak 50 kali pada setiap skenario.
-
-Hasil benchmark disimpan dalam:
-
-```text
-benchmark_results.csv
-```
-
-File CSV berisi informasi skenario, jumlah obstacle, algoritma, keberhasilan pencarian, path length, visited nodes, rata-rata waktu, median waktu, dan standar deviasi waktu.
-
-## 10. Important Notes
-
-- Kedua drone menggunakan ukuran grid dan konfigurasi obstacle yang sama.
-- Pergerakan hanya diperbolehkan dalam empat arah: atas, kanan, bawah, dan kiri.
-- Setiap perpindahan memiliki biaya sebesar 1.
-- Posisi start dan goal tidak boleh berada pada obstacle.
-- Posisi di luar ukuran grid akan ditolak oleh validasi API.
-- Waktu komputasi tidak mencakup animasi pergerakan drone pada frontend.
+- `width` and `height` must each be between 1 and 100. Column `x` and row `y` are zero-based.
+- Start, goal, and obstacles must lie inside the grid. Start and goal must be clear. The obstacle list defaults to empty.
+- `drone2_algorithm` accepts `bfs` or `dfs` and defaults to `bfs`.
+- `difficulty` accepts `easy`, `normal`, `hard`, or `expert`, with depth limits of 40, 60, 80, and 100 moves respectively. Omit the field or pass `null` to search without a depth limit.
+- An invalid request returns HTTP 422. A valid request can return HTTP 200 with `found: false` and an empty path when a search cannot reach the goal. Use `found` to distinguish that case from a valid zero-step route.
