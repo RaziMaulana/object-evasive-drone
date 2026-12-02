@@ -17,28 +17,28 @@ Start the backend and open [the interactive docs](http://127.0.0.1:8000/docs). S
 
 ```json
 {
-  "width": 3,
-  "height": 2,
-  "start": {"x": 0, "y": 0},
-  "goal": {"x": 2, "y": 0},
-  "obstacles": [{"x": 1, "y": 0}],
+  "width": 24,
+  "height": 16,
+  "start": {"x": 1, "y": 1},
+  "goal": {"x": 22, "y": 14},
+  "obstacles": [],
   "drone2_algorithm": "bfs",
   "difficulty": "normal"
 }
 ```
 
-The obstacle blocks the direct route. Both searches go around it in four steps. The response includes the shared `environment` and separate entries under `results.drone1` and `results.drone2`. This excerpt shows the BFS result fields relevant to the route.
+This request uses the simulator's empty grid and matches the `open_grid` benchmark at Normal difficulty. Both algorithms find a route of 34 steps. A* visits 308 cells and BFS visits 380. The response includes the shared `environment` and separate results for each drone. Here is an excerpt from `results.drone2`.
 
 ```json
 {
   "algorithm": "bfs",
   "found": true,
-  "path": [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]],
-  "path_length": 4
+  "path_length": 34,
+  "visited_nodes": 380
 }
 ```
 
-Each result also contains `visited` (the cells recorded during search), `visited_nodes` (their count), and `computation_time_ms` (the time spent inside the search).
+Each result also includes `path` (the route coordinates), `visited` (the cells recorded during search), and `computation_time_ms` (the time spent inside the search).
 
 ### Request rules
 
